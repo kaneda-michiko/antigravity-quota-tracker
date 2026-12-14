@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Antigravity 5時間クォータ統計</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --high: #0f766e;
+      --high-bg: #ccfbf1;
+      --medium: #2563eb;
+      --medium-bg: #dbeafe;
+      --low: #d97706;
+      --low-bg: #fef3c7;
+      --waste: #dc2626;
+      --waste-bg: #fee2e2;
+      --lockout: #7c3aed;
+      --lockout-bg: #ede9fe;
+      --gemini: #2563eb;
+      --claude: #c2410c;
+      --radius: 14px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .title-area h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      box-shadow: var(--shadow);
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .segmented button.active {
+      background: var(--text);
+      color: #ffffff;
+    }
+
+    select, .btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+
+    .btn:hover { background: var(--surface-2); }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 520px) {
+      .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-section {
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .card-hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Live quota cards */
+    .live-group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .group-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot-gemini { background: var(--gemini); }
+    .dot-claude { background: var(--claude); }
+
+    .meter-block { margin-bottom: 12px; }
+    .meter-block:last-child { margin-bottom: 0; }
+
+    .meter-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      margin-bottom: 5px;
+    }
+
+    .meter-label { color: var(--muted); font-weight: 600; }
+    .meter-value { font-weight: 700; }
+
+    .progress-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .meter-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* KPI cards */
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .kpi-sub {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    /* Badges */
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pill-high { background: var(--high-bg); color: var(--high); }
+    .pill-medium { background: var(--medium-bg); color: var(--medium); }
+    .pill-low { background: var(--low-bg); color: var(--low); }
+    .pill-waste { background: var(--waste-bg); color: var(--waste); }
+    .pill-lockout { background: var(--lockout-bg); color: var(--lockout); }
+    .pill-active { background: #e0f2fe; color: #0369a1; }
+
+    /* Detail curve box */
+    .detail-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border-radius: 10px;
+    }
+
+    .detail-meta span strong { color: var(--text); }
+    .detail-meta span { color: var(--muted); }
+
+    /* Table */
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+      background: #f8fafc;
+    }
+
+    tbody tr {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    tbody tr:hover { background: #f8fafc; }
+    tbody tr.selected { background: #eff6ff; }
+
+    .mini-bar {
+      width: 140px;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .notice-banner {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+
+    .clickable-bar { cursor: pointer; }
+    .clickable-bar:hover { opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-area">
+        <h1>Antigravity 5時間クォータ統計</h1>
+        <div class="subtitle" id="metaLine">読み込み中...</div>
+      </div>
+      <div class="controls">
+        <div class="segmented" id="groupTabs">
+          <button data-group="ALL" class="active">すべて</button>
+          <button data-group="Gemini Models">Gemini</button>
+          <button data-group="Claude and GPT models">Claude / GPT</button>
+        </div>
+        <select id="rangeSelect" aria-label="表示期間">
+          <option value="7">直近 7日</option>
+          <option value="30" selected>直近 30日</option>
+          <option value="all">全期間</option>
+        </select>
+        <label class="toggle-label" title="まだリセットされていない現在進行中の5時間枠を平均・グラフに含めるか">
+          <input type="checkbox" id="includeActiveCheck" />
+          進行中枠も集計に含める
+        </label>
+        <button class="btn" id="reloadBtn">再読込</button>
+      </div>
+    </header>
+
+    <div id="earlyNotice" class="notice-banner" style="display:none;"></div>
+
+    <!-- Current live status -->
+    <div class="grid-2" id="liveCards"></div>
+
+    <!-- Summary KPIs -->
+    <div class="grid-4" id="kpiCards"></div>
+
+    <!-- 24h Timeline -->
+    <section class="card card-section">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">1日ごとの 5時間枠タイムライン（0:00〜24:00）</h2>
+          <div class="card-hint">帯をクリックすると下の「枠内の消費推移」に詳細が表示されます。色の濃さが消化率を表します。</div>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:#0284c7"></span>進行中</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--high)"></span>高効率 80%+</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--medium)"></span>標準 50–79%</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--low)"></span>やや余り 20–49%</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--waste)"></span>もったいない &lt;20%</span>
+        </div>
+      </div>
+      <div class="svg-wrap" id="timelineContainer"></div>
+    </section>
+
+    <!-- Hour & Weekday averages -->
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">開始時間帯別の平均消化率</h2>
+            <div class="card-hint">どの時間帯に始めた 5時間枠を効率よく使えているか</div>
+          </div>
+        </div>
+        <div class="svg-wrap" id="hourChart"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">曜日別の平均消化率</h2>
+            <div class="card-hint">曜日ごとの消化率と枠数</div>
+          </div>
+        </div>
+        <div class="svg-wrap" id="weekdayChart"></div>
+      </section>
+    </div>
+
+    <!-- Selected window consumption curve -->
+    <section class="card card-section">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">選択した 5時間枠の消費推移</h2>
+          <div class="card-hint">タイムラインの帯、または下の一覧から枠をクリックして切り替えられます</div>
+        </div>
+      </div>
+      <div id="detailMeta" class="detail-meta" style="display:none;"></div>
+      <div class="svg-wrap" id="curveChart"></div>
+    </section>
+
+    <!-- Windows Table -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">5時間枠ごとの消化率一覧</h2>
+          <div class="card-hint">「使った分（色）」と「余らせた分（グレー）」の比較</div>
+        </div>
+        <div class="filter-chips" id="effChips">
+          <button class="chip active" data-eff="ALL">すべて</button>
+          <button class="chip" data-eff="high">高効率 80%+</button>
+          <button class="chip" data-eff="medium">標準 50–79%</button>
+          <button class="chip" data-eff="low">やや余り 20–49%</button>
+          <button class="chip" data-eff="waste">もったいない &lt;20%</button>
+          <button class="chip" data-eff="active">進行中のみ</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="tableContainer"></div>
+    </section>
+  </div>
+
+  <script src="./quota_data.js?v=20261215070716"></script>
+  <script>
+    (function () {
+      const DATA = window.QUOTA_DATA;
+      if (!DATA) {
+        document.getElementById("metaLine").textContent =
+          "データファイル（quota_data.js）が見つかりません。collect_quota.py を1回実行してください。";
+        return;
+      }
+
+      const state = {
+        group: "ALL",
+        range: "30",
+        effFilter: "ALL",
+        includeActive: false,
+        selectedWindowId: null,
+      };
+
+      // 初回など確定済み枠が0件の場合は、進行中枠も集計に含めるを自動でONにする
+      const completedTotal = (DATA.windows || []).filter(
+        (w) => w.status === "completed" && !w.is_weekly_lockout
+      ).length;
+      if (completedTotal === 0) {
+        state.includeActive = true;
+      }
+
+      const includeActiveCheck = document.getElementById("includeActiveCheck");
+      includeActiveCheck.checked = state.includeActive;
+
+      function effColor(eff) {
+        switch (eff) {
+          case "in_progress": return "#0284c7";
+          case "high": return "#0f766e";
+          case "medium": return "#2563eb";
+          case "low": return "#d97706";
+          case "waste": return "#dc2626";
+          case "weekly_lockout": return "#7c3aed";
+          default: return "#64748b";
+        }
+      }
+
+      function effText(eff) {
+        switch (eff) {
+          case "in_progress": return "進行中";
+          case "high": return "高効率";
+          case "medium": return "標準";
+          case "low": return "やや余り";
+          case "waste": return "もったいない";
+          case "weekly_lockout": return "週次上限待機";
+          default: return eff;
+        }
+      }
+
+      function shortGroup(name) {
+        if (name === "Gemini Models") return "Gemini";
+        if (name === "Claude and GPT models") return "Claude/GPT";
+        return name;
+      }
+
+      function esc(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatCountdown(isoUtc) {
+        if (!isoUtc) return "";
+        const target = new Date(isoUtc).getTime();
+        const diffMin = Math.round((target - Date.now()) / 60000);
+        if (diffMin <= 0) return "まもなく更新（再読込で確認）";
+        const d = Math.floor(diffMin / (60 * 24));
+        const h = Math.floor((diffMin % (60 * 24)) / 60);
+        const m = diffMin % 60;
+        if (d > 0) return `あと ${d}日 ${h}時間`;
+        if (h > 0) return `あと ${h}時間 ${m}分`;
+        return `あと ${m}分`;
+      }
+
+      function formatDurationMin(mins) {
+        if (mins == null) return "—";
+        const m = Math.round(mins);
+        if (m < 60) return `${m}分`;
+        const h = Math.floor(m / 60);
+        const r = m % 60;
+        if (h >= 24) {
+          const d = Math.floor(h / 24);
+          return `${d}日 ${h % 24}時間`;
+        }
+        return r > 0 ? `${h}時間${r}分` : `${h}時間`;
+      }
+
+      function getFilteredWindows(forStats) {
+        let list = (DATA.windows || []).slice();
+        if (state.group !== "ALL") {
+          list = list.filter((w) => w.group === state.group);
+        }
+        if (state.range !== "all") {
+          const days = Number(state.range);
+          const cutoff = Date.now() - days * 86400000;
+          list = list.filter((w) => new Date(w.start_iso).getTime() >= cutoff);
+        }
+        if (forStats) {
+          list = list.filter((w) => !w.is_weekly_lockout);
+          if (!state.includeActive) {
+            list = list.filter((w) => w.status === "completed");
+          }
+        }
+        return list;
+      }
+
+      function renderMeta() {
+        const meta = document.getElementById("metaLine");
+        meta.textContent =
+          `最終取得: ${DATA.latest_snapshot_jst || "—"}` +
+          ` ／ 記録開始: ${DATA.first_snapshot_jst || "—"}` +
+          ` ／ 総スナップショット: ${DATA.total_snapshots}件（5分おき自動記録）`;
+
+        const notice = document.getElementById("earlyNotice");
+        if (completedTotal === 0) {
+          notice.style.display = "block";
+          notice.textContent =
+            "記録を開始したばかりのため、現在は進行中の5時間枠を表示しています。5時間枠が終了するたびに確定データが蓄積され、時間帯別・曜日別の傾向がより正確になります。";
+        } else {
+          notice.style.display = "none";
+        }
+      }
+
+      function renderLiveCards() {
+        const container = document.getElementById("liveCards");
+        const groups = (DATA.latest_groups || []).filter(
+          (g) => state.group === "ALL" || g.name === state.group
+        );
+        if (!groups.length) {
+          container.innerHTML = `<div class="card"><div class="empty-state">最新データがありません</div></div>`;
+          return;
+        }
+        container.innerHTML = groups
+          .map((g) => {
+            const isGem = g.name === "Gemini Models";
+            const accent = isGem ? "var(--gemini)" : "var(--claude)";
+            const dotCls = isGem ? "dot-gemini" : "dot-claude";
+            const f = g.five_hour || {};
+            const w = g.weekly || {};
+            const fUsed = f.used_pct != null ? f.used_pct : 0;
+            const fRem = f.remaining_pct != null ? f.remaining_pct : 0;
+            const wUsed = w.used_pct != null ? w.used_pct : 0;
+            const wRem = w.remaining_pct != null ? w.remaining_pct : 0;
+
+            return `
+              <div class="card">
+                <div class="live-group-head">
+                  <div class="group-badge">
+                    <span class="dot ${dotCls}"></span>
+                    <span>${esc(g.name)}</span>
+                  </div>
+                  <span class="card-hint">${esc(formatCountdown(f.reset_time_utc))}</span>
+                </div>
+
+                <div class="meter-block">
+                  <div class="meter-top">
+                    <span class="meter-label">5時間枠（使用 ${fUsed.toFixed(1)}% / 残り ${fRem.toFixed(1)}%）</span>
+                    <span class="meter-value">${fUsed.toFixed(1)}% 使用</span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width:${Math.min(100, fUsed)}%; background:${accent};"></div>
+                  </div>
+                  <div class="meter-sub">
+                    <span>枠: ${esc((f.start_time_jst || "").slice(5, 16))} 〜 ${esc((f.reset_time_jst || "").slice(5, 16))}</span>
+                    <span>リセット: ${esc((f.reset_time_jst || "").slice(5, 16))}</span>
+                  </div>
+                </div>
+
+                <div class="meter-block">
+                  <div class="meter-top">
+                    <span class="meter-label">週次枠（残り ${wRem.toFixed(1)}%）</span>
+                    <span class="meter-value">${wUsed.toFixed(1)}% 使用</span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width:${Math.min(100, wUsed)}%; background:#475569;"></div>
+                  </div>
+                  <div class="meter-sub">
+                    <span>週次リセット: ${esc((w.reset_time_jst || "").slice(5, 16))}</span>
+                    <span>${esc(formatCountdown(w.reset_time_utc))}</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function renderKPIs(statWindows) {
+        const container = document.getElementById("kpiCards");
+        const n = statWindows.length;
+        if (!n) {
+          container.innerHTML = `
+            <div class="card"><div class="kpi-label">対象 5時間枠</div><div class="kpi-value">0</div><div class="kpi-sub">確定枠が集まると表示されます</div></div>
+            <div class="card"><div class="kpi-label">平均消化率</div><div class="kpi-value">—</div><div class="kpi-sub"></div></div>
+            <div class="card"><div class="kpi-label">高効率枠 (80%+)</div><div class="kpi-value">—</div><div class="kpi-sub"></div></div>
+            <div class="card"><div class="kpi-label">もったいない枠 (&lt;20%)</div><div class="kpi-value">—</div><div class="kpi-sub"></div></div>
+          `;
+          return;
+        }
+        const avgUsed = statWindows.reduce((s, w) => s + w.used_pct, 0) / n;
+        const avgWaste = 100 - avgUsed;
+        const highCnt = statWindows.filter((w) => w.efficiency === "high").length;
+        const wasteCnt = statWindows.filter((w) => w.efficiency === "waste").length;
+        const activeCnt = statWindows.filter((w) => w.status === "active").length;
+
+        container.innerHTML = `
+          <div class="card">
+            <div class="kpi-label">集計対象の 5時間枠</div>
+            <div class="kpi-value">${n}<span style="font-size:15px;font-weight:600;color:var(--muted)"> 枠</span></div>
+            <div class="kpi-sub">確定 ${n - activeCnt}枠${activeCnt ? ` ／ 進行中 ${activeCnt}枠` : ""}</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">平均消化率（使った割合）</div>
+            <div class="kpi-value" style="color:${avgUsed >= 60 ? "var(--high)" : avgUsed >= 35 ? "var(--medium)" : "var(--low)"}">${avgUsed.toFixed(1)}%</div>
+            <div class="kpi-sub">平均余り ${avgWaste.toFixed(1)}%</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">高効率枠（80%以上消化）</div>
+            <div class="kpi-value" style="color:var(--high)">${highCnt}<span style="font-size:15px;font-weight:600;color:var(--muted)"> 枠</span></div>
+            <div class="kpi-sub">全体の ${((highCnt / n) * 100).toFixed(0)}%</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">もったいない枠（20%未満）</div>
+            <div class="kpi-value" style="color:${wasteCnt > 0 ? "var(--waste)" : "var(--muted)"}">${wasteCnt}<span style="font-size:15px;font-weight:600;color:var(--muted)"> 枠</span></div>
+            <div class="kpi-sub">全体の ${((wasteCnt / n) * 100).toFixed(0)}%</div>
+          </div>
+        `;
+      }
+
+      function renderTimeline(allWindows) {
+        const container = document.getElementById("timelineContainer");
+        const normal = allWindows.filter((w) => !w.is_weekly_lockout);
+        if (!normal.length) {
+          container.innerHTML = `<div class="empty-state">表示できる5時間枠がまだありません。</div>`;
+          return;
+        }
+
+        // 日付＋グループ行のリストを作成（新しい日付順）
+        const rowKeys = [];
+        const rowMap = new Map();
+        const showBothGroups = state.group === "ALL";
+
+        // 各枠を日またぎ対応でセグメント分割
+        const segments = [];
+        for (const w of normal) {
+          const sDate = w.date_jst;
+          const eDate = w.end_date_jst;
+          const sMin = w.start_minute_of_day;
+          const eMin = w.end_minute_of_day;
+
+          if (sDate === eDate) {
+            segments.push({ w, date: sDate, startMin: sMin, endMin: Math.max(sMin + 10, eMin) });
+          } else {
+            segments.push({ w, date: sDate, startMin: sMin, endMin: 1440 });
+            if (eMin > 0) {
+              segments.push({ w, date: eDate, startMin: 0, endMin: eMin });
+            }
+          }
+        }
+
+        for (const seg of segments) {
+          const key = showBothGroups ? `${seg.date}|${seg.w.group}` : seg.date;
+          if (!rowMap.has(key)) {
+            const dObj = new Date(`${seg.date}T00:00:00+09:00`);
+            const wd = ["日", "月", "火", "水", "木", "金", "土"][dObj.getDay()];
+            const label = showBothGroups
+              ? `${seg.date.slice(5)} (${wd}) ${shortGroup(seg.w.group)}`
+              : `${seg.date.slice(5)} (${wd})`;
+            rowMap.set(key, { key, date: seg.date, group: seg.w.group, label, segs: [] });
+            rowKeys.push(key);
+          }
+          rowMap.get(key).segs.push(seg);
+        }
+
+        const rows = Array.from(rowMap.values()).sort((a, b) => {
+          if (a.date !== b.date) return b.date.localeCompare(a.date);
+          return a.group.localeCompare(b.group);
+        });
+
+        const leftPad = showBothGroups ? 165 : 100;
+        const rightPad = 24;
+        const topPad = 28;
+        const rowH = 30;
+        const width = 980;
+        const plotW = width - leftPad - rightPad;
+        const height = topPad + rows.length * rowH + 16;
+
+        const xOf = (min) => leftPad + (min / 1440) * plotW;
+
+        let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" style="min-width:680px;display:block;">`;
+
+        // 時間グリッド（0, 3, 6, 9, 12, 15, 18, 21, 24時）
+        for (let h = 0; h <= 24; h += 3) {
+          const x = xOf(h * 60);
+          svg += `<line x1="${x}" y1="${topPad - 4}" x2="${x}" y2="${height - 10}" stroke="#e2e8f0" stroke-width="1"/>`;
+          svg += `<text x="${x}" y="${topPad - 10}" text-anchor="middle" font-size="11" fill="#64748b">${String(h).padStart(2, "0")}:00</text>`;
+        }
+
+        // 各行
+        rows.forEach((row, i) => {
+          const y = topPad + i * rowH;
+          if (i % 2 === 1) {
+            svg += `<rect x="${leftPad}" y="${y}" width="${plotW}" height="${rowH}" fill="#f8fafc"/>`;
+          }
+          svg += `<text x="${leftPad - 10}" y="${y + rowH / 2 + 4}" text-anchor="end" font-size="11.5" font-weight="600" fill="#334155">${esc(row.label)}</text>`;
+
+          for (const seg of row.segs) {
+            const x1 = xOf(seg.startMin);
+            const x2 = xOf(seg.endMin);
+            const bw = Math.max(8, x2 - x1);
+            const col = effColor(seg.w.efficiency);
+            const isSelected = seg.w.id === state.selectedWindowId;
+            const stroke = isSelected ? "#0f172a" : seg.w.status === "active" ? "#0369a1" : "none";
+            const dash = seg.w.status === "active" && !isSelected ? 'stroke-dasharray="4 2"' : "";
+            const sw = isSelected ? 2.5 : seg.w.status === "active" ? 1.5 : 0;
+
+            svg += `<g class="clickable-bar" data-wid="${esc(seg.w.id)}">`;
+            svg += `<rect x="${x1}" y="${y + 5}" width="${bw}" height="${rowH - 10}" rx="5" fill="${col}" fill-opacity="${seg.w.status === "active" ? "0.78" : "0.92"}" stroke="${stroke}" stroke-width="${sw}" ${dash}>`;
+            svg += `<title>${esc(seg.w.group)} | ${esc(seg.w.start_jst)}〜${esc(seg.w.end_jst)} | 使用 ${seg.w.used_pct}% / 余り ${seg.w.wasted_pct}% (${seg.w.status === "active" ? "進行中" : effText(seg.w.efficiency)})</title>`;
+            svg += `</rect>`;
+            if (bw >= 44) {
+              svg += `<text x="${x1 + bw / 2}" y="${y + rowH / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff" pointer-events="none">${Math.round(seg.w.used_pct)}%</text>`;
+            }
+            svg += `</g>`;
+          }
+        });
+
+        // 今日行があれば現在時刻ラインを描画
+        const now = new Date();
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        if (rows.some((r) => r.date === todayStr)) {
+          const nx = xOf(nowMin);
+          svg += `<line x1="${nx}" y1="${topPad - 4}" x2="${nx}" y2="${height - 10}" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+        }
+
+        svg += `</svg>`;
+        container.innerHTML = svg;
+
+        container.querySelectorAll("[data-wid]").forEach((el) => {
+          el.addEventListener("click", () => {
+            state.selectedWindowId = el.getAttribute("data-wid");
+            renderAll();
+          });
+        });
+      }
+
+      function renderBarChart(containerId, buckets) {
+        const container = document.getElementById(containerId);
+        const hasAny = buckets.some((b) => b.count > 0);
+        if (!hasAny) {
+          container.innerHTML = `<div class="empty-state">集計データがまだありません。</div>`;
+          return;
+        }
+        const width = 520;
+        const height = 220;
+        const padL = 36;
+        const padR = 14;
+        const padT = 22;
+        const padB = 42;
+        const plotW = width - padL - padR;
+        const plotH = height - padT - padB;
+        const step = plotW / buckets.length;
+        const barW = Math.min(38, step * 0.58);
+
+        let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" style="display:block;">`;
+
+        // Y grid (0, 25, 50, 75, 100)
+        for (const pct of [0, 25, 50, 75, 100]) {
+          const y = padT + plotH * (1 - pct / 100);
+          svg += `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+          svg += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="#64748b">${pct}%</text>`;
+        }
+
+        buckets.forEach((b, i) => {
+          const cx = padL + step * i + step / 2;
+          const x = cx - barW / 2;
+          if (b.count > 0) {
+            const bh = (b.avg / 100) * plotH;
+            const y = padT + plotH - bh;
+            const col =
+              b.avg >= 80 ? "#0f766e" : b.avg >= 50 ? "#2563eb" : b.avg >= 20 ? "#d97706" : "#dc2626";
+            svg += `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(2, bh)}" rx="5" fill="${col}">`;
+            svg += `<title>${esc(b.label)}: 平均 ${b.avg.toFixed(1)}%（${b.count}枠）</title></rect>`;
+            svg += `<text x="${cx}" y="${y - 5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">${Math.round(b.avg)}%</text>`;
+          } else {
+            svg += `<rect x="${x}" y="${padT + plotH - 2}" width="${barW}" height="2" fill="#cbd5e1"/>`;
+          }
+          svg += `<text x="${cx}" y="${height - 22}" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">${esc(b.label)}</text>`;
+          svg += `<text x="${cx}" y="${height - 8}" text-anchor="middle" font-size="10" fill="#94a3b8">${b.count}枠</text>`;
+        });
+
+        svg += `</svg>`;
+        container.innerHTML = svg;
+      }
+
+      function renderHourAndWeekday(statWindows) {
+        // 3時間区切り（8スロット）
+        const slots = [
+          { label: "0–2時", hours: [0, 1, 2] },
+          { label: "3–5時", hours: [3, 4, 5] },
+          { label: "6–8時", hours: [6, 7, 8] },
+          { label: "9–11時", hours: [9, 10, 11] },
+          { label: "12–14時", hours: [12, 13, 14] },
+          { label: "15–17時", hours: [15, 16, 17] },
+          { label: "18–20時", hours: [18, 19, 20] },
+          { label: "21–23時", hours: [21, 22, 23] },
+        ];
+        const hourBuckets = slots.map((s) => {
+          const items = statWindows.filter((w) => s.hours.includes(w.start_hour));
+          const avg = items.length ? items.reduce((a, b) => a + b.used_pct, 0) / items.length : 0;
+          return { label: s.label, avg, count: items.length };
+        });
+        renderBarChart("hourChart", hourBuckets);
+
+        const wdays = ["月", "火", "水", "木", "金", "土", "日"];
+        const wdBuckets = wdays.map((wd, idx) => {
+          const items = statWindows.filter((w) => w.weekday_idx === idx);
+          const avg = items.length ? items.reduce((a, b) => a + b.used_pct, 0) / items.length : 0;
+          return { label: wd, avg, count: items.length };
+        });
+        renderBarChart("weekdayChart", wdBuckets);
+      }
+
+      function renderCurve(allWindows) {
+        const metaEl = document.getElementById("detailMeta");
+        const chartEl = document.getElementById("curveChart");
+
+        if (!allWindows.length) {
+          metaEl.style.display = "none";
+          chartEl.innerHTML = `<div class="empty-state">表示できる5時間枠がまだありません。</div>`;
+          return;
+        }
+
+        let w = allWindows.find((item) => item.id === state.selectedWindowId);
+        if (!w) {
+          w = allWindows[0];
+          state.selectedWindowId = w.id;
+        }
+
+        metaEl.style.display = "flex";
+        metaEl.innerHTML = `
+          <span>モデル: <strong>${esc(w.group)}</strong></span>
+          <span>枠: <strong>${esc(w.start_jst)} 〜 ${esc(w.end_jst)}</strong>（${esc(w.weekday_ja)}）</span>
+          <span>使用率: <strong>${w.used_pct.toFixed(1)}%</strong>（余り ${w.wasted_pct.toFixed(1)}%）</span>
+          <span>ピーク: <strong>${esc(w.peak_hm || "—")}</strong></span>
+          <span>前枠からの空白: <strong>${esc(formatDurationMin(w.idle_before_min))}</strong></span>
+          <span>記録点数: <strong>${w.samples}回</strong></span>
+          ${w.possible_sleep_gap ? `<span style="color:var(--low)">※終了前 ${Math.round(w.gap_to_end_min)}分はスリープ等で未取得</span>` : ""}
+        `;
+
+        const pts = w.points || [];
+        if (!pts.length) {
+          chartEl.innerHTML = `<div class="empty-state">消費ポイントがありません。</div>`;
+          return;
+        }
+
+        const startMs = new Date(w.start_iso).getTime();
+        const endMs = new Date(w.end_iso).getTime();
+        const spanMs = Math.max(60000, endMs - startMs);
+
+        const width = 980;
+        const height = 220;
+        const padL = 46;
+        const padR = 24;
+        const padT = 18;
+        const padB = 34;
+        const plotW = width - padL - padR;
+        const plotH = height - padT - padB;
+
+        const xOfMs = (ms) => {
+          const ratio = Math.max(0, Math.min(1, (ms - startMs) / spanMs));
+          return padL + ratio * plotW;
+        };
+        const yOfPct = (pct) => padT + plotH * (1 - Math.max(0, Math.min(100, pct)) / 100);
+
+        let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" style="min-width:600px;display:block;">`;
+
+        // Y grid
+        for (const pct of [0, 25, 50, 75, 100]) {
+          const y = yOfPct(pct);
+          svg += `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+          svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b">${pct}%</text>`;
+        }
+
+        // X grid (0h, +1h, +2h, +3h, +4h, +5h)
+        for (let h = 0; h <= 5; h++) {
+          const tMs = startMs + h * 3600000;
+          const x = xOfMs(tMs);
+          const d = new Date(tMs);
+          const label = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+          svg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + plotH}" stroke="#f1f5f9" stroke-width="1"/>`;
+          svg += `<text x="${x}" y="${height - 10}" text-anchor="middle" font-size="11" fill="#64748b">${label} (+${h}h)</text>`;
+        }
+
+        const coords = pts.map((p) => {
+          const ms = new Date(p.ts_jst.replace(" ", "T") + ":00+09:00").getTime();
+          return { x: xOfMs(ms), y: yOfPct(p.used_pct), p };
+        });
+
+        const col = effColor(w.efficiency);
+
+        if (coords.length >= 2) {
+          const linePath = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+          const areaPath =
+            linePath +
+            ` L${coords[coords.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)}` +
+            ` L${coords[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+          svg += `<path d="${areaPath}" fill="${col}" fill-opacity="0.14"/>`;
+          svg += `<path d="${linePath}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>`;
+        }
+
+        for (const c of coords) {
+          svg += `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="${col}" stroke="#ffffff" stroke-width="1.5">`;
+          svg += `<title>${esc(c.p.ts_jst)} — 使用 ${c.p.used_pct}%（残り ${c.p.rem_pct}%）</title></circle>`;
+        }
+
+        svg += `</svg>`;
+        chartEl.innerHTML = svg;
+      }
+
+      function renderTable(allWindows) {
+        const container = document.getElementById("tableContainer");
+        let rows = allWindows.slice();
+        if (state.effFilter === "active") {
+          rows = rows.filter((w) => w.status === "active");
+        } else if (state.effFilter !== "ALL") {
+          rows = rows.filter((w) => w.efficiency === state.effFilter);
+        }
+
+        if (!rows.length) {
+          container.innerHTML = `<div class="empty-state">該当する5時間枠がありません。</div>`;
+          return;
+        }
+
+        const html = `
+          <table>
+            <thead>
+              <tr>
+                <th>モデル</th>
+                <th>5時間枠（JST）</th>
+                <th>曜日</th>
+                <th>状態 / 区分</th>
+                <th>使用率 vs 余り</th>
+                <th>余り</th>
+                <th>週次消費</th>
+                <th>前枠からの空白</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows
+                .map((w) => {
+                  const col = effColor(w.efficiency);
+                  const pillCls =
+                    w.status === "active" ? "pill-active" : `pill-${w.efficiency === "weekly_lockout" ? "lockout" : w.efficiency}`;
+                  const pillLabel = w.status === "active" ? "進行中" : effText(w.efficiency);
+                  const sel = w.id === state.selectedWindowId ? "selected" : "";
+                  return `
+                    <tr data-wid="${esc(w.id)}" class="${sel}">
+                      <td><strong>${esc(shortGroup(w.group))}</strong></td>
+                      <td>${esc(w.start_jst.slice(5))} 〜 ${esc(w.end_jst.slice(11))}</td>
+                      <td>${esc(w.weekday_ja)}</td>
+                      <td><span class="pill ${pillCls}">${esc(pillLabel)}</span></td>
+                      <td>
+                        <span class="mini-bar"><span class="mini-bar-fill" style="width:${Math.min(100, w.used_pct)}%;background:${col}"></span></span>
+                        <strong>${w.used_pct.toFixed(1)}%</strong>
+                      </td>
+                      <td style="color:var(--muted)">${w.wasted_pct.toFixed(1)}%</td>
+                      <td>${w.weekly_delta_pct != null ? `${w.weekly_delta_pct.toFixed(1)}%` : "—"}</td>
+                      <td style="color:var(--muted)">${esc(formatDurationMin(w.idle_before_min))}</td>
+                    </tr>
+                  `;
+                })
+                .join("")}
+            </tbody>
+          </table>
+        `;
+        container.innerHTML = html;
+
+        container.querySelectorAll("tbody tr[data-wid]").forEach((tr) => {
+          tr.addEventListener("click", () => {
+            state.selectedWindowId = tr.getAttribute("data-wid");
+            renderAll();
+          });
+        });
+      }
+
+      function renderAll() {
+        const allWindows = getFilteredWindows(false);
+        const statWindows = getFilteredWindows(true);
+        renderMeta();
+        renderLiveCards();
+        renderKPIs(statWindows);
+        renderTimeline(allWindows);
+        renderHourAndWeekday(statWindows);
+        renderCurve(allWindows);
+        renderTable(allWindows);
+      }
+
+      // Event bindings
+      document.querySelectorAll("#groupTabs button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#groupTabs button").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.group = btn.getAttribute("data-group");
+          state.selectedWindowId = null;
+          renderAll();
+        });
+      });
+
+      document.getElementById("rangeSelect").addEventListener("change", (e) => {
+        state.range = e.target.value;
+        state.selectedWindowId = null;
+        renderAll();
+      });
+
+      includeActiveCheck.addEventListener("change", (e) => {
+        state.includeActive = e.target.checked;
+        renderAll();
+      });
+
+      document.querySelectorAll("#effChips button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#effChips button").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.effFilter = btn.getAttribute("data-eff");
+          renderAll();
+        });
+      });
+
+      document.getElementById("reloadBtn").addEventListener("click", () => {
+        location.reload();
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
