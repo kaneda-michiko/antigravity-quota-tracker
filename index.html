@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Antigravity 5時間クォータ統計</title>
+  <title>Antigravity クォータ ＆ Google Cloud 補充統計</title>
   <style>
     :root {
       --bg: #f6f8fb;
@@ -25,6 +25,10 @@
       --lockout-bg: #ede9fe;
       --gemini: #2563eb;
       --claude: #c2410c;
+      --gcp: #7c3aed;
+      --gcp-dark: #5b21b6;
+      --gcp-bg: #f5f3ff;
+      --gcp-border: #ddd6fe;
       --radius: 14px;
       --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
     }
@@ -418,13 +422,89 @@
 
     .clickable-bar { cursor: pointer; }
     .clickable-bar:hover { opacity: 0.85; }
+
+    /* Google Cloud Supplement Section */
+    .section-divider {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 28px 0 14px;
+      padding-top: 20px;
+      border-top: 2px solid var(--border);
+    }
+
+    .section-divider h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot-gcp { background: var(--gcp); }
+
+    .status-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .status-ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .status-warn { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .status-err { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+    .card-gcp {
+      border-color: var(--gcp-border);
+      background: linear-gradient(180deg, #ffffff 0%, #faf8ff 100%);
+    }
+
+    .pill-trigger-weekly { background: #ede9fe; color: #6d28d9; }
+    .pill-trigger-5h { background: #fee2e2; color: #b91c1c; }
+    .pill-trigger-low { background: #fef3c7; color: #b45309; }
+    .pill-trigger-other { background: #f1f5f9; color: #475569; }
+
+    .gcp-info-box {
+      background: var(--gcp-bg);
+      border: 1px solid var(--gcp-border);
+      color: #4c1d95;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      margin-bottom: 16px;
+    }
+
+    .sub-num {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .mono {
+      font-variant-numeric: tabular-nums;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div class="title-area">
-        <h1>Antigravity 5時間クォータ統計</h1>
+        <h1>Antigravity クォータ ＆ Google Cloud 補充統計</h1>
         <div class="subtitle" id="metaLine">読み込み中...</div>
       </div>
       <div class="controls">
@@ -467,6 +547,7 @@
           <span class="legend-item"><span class="swatch" style="background:var(--medium)"></span>標準 50–79%</span>
           <span class="legend-item"><span class="swatch" style="background:var(--low)"></span>やや余り 20–49%</span>
           <span class="legend-item"><span class="swatch" style="background:var(--waste)"></span>もったいない &lt;20%</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--gcp)"></span>GCP 補充</span>
         </div>
       </div>
       <div class="svg-wrap" id="timelineContainer"></div>
@@ -525,9 +606,99 @@
       </div>
       <div class="table-wrap" id="tableContainer"></div>
     </section>
+
+    <!-- Google Cloud Supplement Section -->
+    <div class="section-divider" id="gcpSection">
+      <h2><span class="dot dot-gcp"></span>Google Cloud 補充利用（Pay As You Go）</h2>
+      <div class="status-pills" id="gcpStatusPills"></div>
+    </div>
+
+    <div id="gcpInfoBanner" class="gcp-info-box" style="display:none;"></div>
+
+    <!-- GCP KPI Cards -->
+    <div class="grid-4" id="gcpKpiCards"></div>
+
+    <!-- GCP Daily Cost & Token Chart -->
+    <section class="card card-section">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">日別の Google Cloud 補充コスト推移</h2>
+          <div class="card-hint">BigQuery 確定請求額がある日は確定値（濃紫）、未確定日は Cloud Monitoring トークン概算（淡紫）を表示</div>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:#5b21b6"></span>BigQuery 確定額</span>
+          <span class="legend-item"><span class="swatch" style="background:#a78bfa"></span>Monitoring 概算額</span>
+        </div>
+      </div>
+      <div class="svg-wrap" id="gcpDailyChart"></div>
+    </section>
+
+    <!-- GCP Hour & Weekday Shortage Patterns -->
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">補充が発生しやすい時間帯（3時間刻み）</h2>
+            <div class="card-hint">どの時間帯に Pro クォータ不足 → GCP 補充が起きやすいか</div>
+          </div>
+        </div>
+        <div class="svg-wrap" id="gcpHourChart"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">曜日別の補充コスト・回数</h2>
+            <div class="card-hint">週次上限到達や作業集中の曜日傾向</div>
+          </div>
+        </div>
+        <div class="svg-wrap" id="gcpWeekdayChart"></div>
+      </section>
+    </div>
+
+    <!-- GCP Model & SKU Breakdown -->
+    <div class="grid-2" style="margin-bottom:16px;">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">モデル別の補充消費（Cloud Monitoring）</h2>
+            <div class="card-hint">入力・出力・キャッシュトークンと概算コスト</div>
+          </div>
+        </div>
+        <div class="table-wrap" id="gcpModelTable"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">今月の SKU 別確定請求（BigQuery）</h2>
+            <div class="card-hint">BigQuery 課金エクスポート有効化後に自動表示</div>
+          </div>
+        </div>
+        <div class="table-wrap" id="gcpSkuTable"></div>
+      </section>
+    </div>
+
+    <!-- GCP Supplement Sessions History -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Google Cloud 補充セッション履歴（いつ不足してどれだけ補充したか）</h2>
+          <div class="card-hint">30分以内の連続利用を 1 セッションとして集計し、開始時の Pro クォータ残量から不足原因を自動判定</div>
+        </div>
+        <div class="filter-chips" id="gcpTriggerChips">
+          <button class="chip active" data-trigger="ALL">すべて</button>
+          <button class="chip" data-trigger="weekly_limit">週次枠不足</button>
+          <button class="chip" data-trigger="five_hour_limit">5時間枠不足</button>
+          <button class="chip" data-trigger="low_quota">残量低下(≤15%)</button>
+          <button class="chip" data-trigger="manual_or_other">手動・その他</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="gcpSessionsTable"></div>
+    </section>
   </div>
 
-  <script src="./quota_data.js?v=20261217000903"></script>
+  <script src="./quota_data.js?v=20261217005938"></script>
   <script>
     (function () {
       const DATA = window.QUOTA_DATA;
@@ -541,6 +712,7 @@
         group: "ALL",
         range: "30",
         effFilter: "ALL",
+        gcpTriggerFilter: "ALL",
         includeActive: false,
         selectedWindowId: null,
       };
@@ -618,6 +790,63 @@
           return `${d}日 ${h % 24}時間`;
         }
         return r > 0 ? `${h}時間${r}分` : `${h}時間`;
+      }
+
+      function fmtTokens(n) {
+        const v = Number(n || 0);
+        if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(2)}M`;
+        if (v >= 1_000) return `${(v / 1_000).toFixed(1)}K`;
+        return `${Math.round(v)}`;
+      }
+
+      function fmtUsd(v) {
+        const n = Number(v || 0);
+        if (n === 0) return "$0.00";
+        if (n < 0.01) return `$${n.toFixed(4)}`;
+        return `$${n.toFixed(2)}`;
+      }
+
+      function fmtJpy(v) {
+        const n = Number(v || 0);
+        return `¥${Math.round(n).toLocaleString("ja-JP")}`;
+      }
+
+      function fmtCurrency(val, currency) {
+        if (val == null) return "—";
+        const c = (currency || "USD").toUpperCase();
+        if (c === "JPY") return fmtJpy(val);
+        return fmtUsd(val);
+      }
+
+      function triggerPillCls(trigger) {
+        switch (trigger) {
+          case "weekly_limit": return "pill-trigger-weekly";
+          case "five_hour_limit": return "pill-trigger-5h";
+          case "low_quota": return "pill-trigger-low";
+          default: return "pill-trigger-other";
+        }
+      }
+
+      function getFilteredGcpSessions() {
+        const gcp = DATA.gcp || {};
+        let list = (gcp.sessions || []).slice();
+        if (state.range !== "all") {
+          const days = Number(state.range);
+          const cutoff = Date.now() - days * 86400000;
+          list = list.filter((s) => new Date(s.start_iso).getTime() >= cutoff);
+        }
+        return list;
+      }
+
+      function getFilteredGcpDaily() {
+        const gcp = DATA.gcp || {};
+        let list = (gcp.daily || []).slice();
+        if (state.range !== "all") {
+          const days = Number(state.range);
+          const cutoff = Date.now() - days * 86400000;
+          list = list.filter((d) => new Date(`${d.date_jst}T00:00:00+09:00`).getTime() >= cutoff);
+        }
+        return list;
       }
 
       function getFilteredWindows(forStats) {
@@ -765,15 +994,16 @@
       function renderTimeline(allWindows) {
         const container = document.getElementById("timelineContainer");
         const normal = allWindows.filter((w) => !w.is_weekly_lockout);
-        if (!normal.length) {
-          container.innerHTML = `<div class="empty-state">表示できる5時間枠がまだありません。</div>`;
+        const gcpSessions = getFilteredGcpSessions();
+        if (!normal.length && !gcpSessions.length) {
+          container.innerHTML = `<div class="empty-state">表示できる5時間枠・補充データがまだありません。</div>`;
           return;
         }
 
         // 日付＋グループ行のリストを作成（新しい日付順）
         const rowKeys = [];
         const rowMap = new Map();
-        const showBothGroups = state.group === "ALL";
+        const showBothGroups = state.group === "ALL" || gcpSessions.length > 0;
 
         // 各枠を日またぎ対応でセグメント分割
         const segments = [];
@@ -784,24 +1014,40 @@
           const eMin = w.end_minute_of_day;
 
           if (sDate === eDate) {
-            segments.push({ w, date: sDate, startMin: sMin, endMin: Math.max(sMin + 10, eMin) });
+            segments.push({ kind: "quota", w, date: sDate, group: w.group, sortKey: w.group, startMin: sMin, endMin: Math.max(sMin + 10, eMin) });
           } else {
-            segments.push({ w, date: sDate, startMin: sMin, endMin: 1440 });
+            segments.push({ kind: "quota", w, date: sDate, group: w.group, sortKey: w.group, startMin: sMin, endMin: 1440 });
             if (eMin > 0) {
-              segments.push({ w, date: eDate, startMin: 0, endMin: eMin });
+              segments.push({ kind: "quota", w, date: eDate, group: w.group, sortKey: w.group, startMin: 0, endMin: eMin });
+            }
+          }
+        }
+
+        // GCP 補充セッションも日またぎ対応でタイムラインに追加
+        for (const s of gcpSessions) {
+          const sDate = s.date_jst;
+          const eDate = s.end_date_jst || sDate;
+          const sMin = s.start_minute_of_day;
+          const eMin = s.end_minute_of_day;
+          if (sDate === eDate) {
+            segments.push({ kind: "gcp", s, date: sDate, group: "GCP補充", sortKey: "zzz_gcp", startMin: sMin, endMin: Math.max(sMin + 12, eMin) });
+          } else {
+            segments.push({ kind: "gcp", s, date: sDate, group: "GCP補充", sortKey: "zzz_gcp", startMin: sMin, endMin: 1440 });
+            if (eMin > 0) {
+              segments.push({ kind: "gcp", s, date: eDate, group: "GCP補充", sortKey: "zzz_gcp", startMin: 0, endMin: Math.max(12, eMin) });
             }
           }
         }
 
         for (const seg of segments) {
-          const key = showBothGroups ? `${seg.date}|${seg.w.group}` : seg.date;
+          const key = showBothGroups ? `${seg.date}|${seg.group}` : seg.date;
           if (!rowMap.has(key)) {
             const dObj = new Date(`${seg.date}T00:00:00+09:00`);
             const wd = ["日", "月", "火", "水", "木", "金", "土"][dObj.getDay()];
             const label = showBothGroups
-              ? `${seg.date.slice(5)} (${wd}) ${shortGroup(seg.w.group)}`
+              ? `${seg.date.slice(5)} (${wd}) ${seg.kind === "gcp" ? "GCP補充" : shortGroup(seg.group)}`
               : `${seg.date.slice(5)} (${wd})`;
-            rowMap.set(key, { key, date: seg.date, group: seg.w.group, label, segs: [] });
+            rowMap.set(key, { key, date: seg.date, group: seg.group, sortKey: seg.sortKey, isGcp: seg.kind === "gcp", label, segs: [] });
             rowKeys.push(key);
           }
           rowMap.get(key).segs.push(seg);
@@ -809,7 +1055,7 @@
 
         const rows = Array.from(rowMap.values()).sort((a, b) => {
           if (a.date !== b.date) return b.date.localeCompare(a.date);
-          return a.group.localeCompare(b.group);
+          return a.sortKey.localeCompare(b.sortKey);
         });
 
         const leftPad = showBothGroups ? 165 : 100;
@@ -834,15 +1080,31 @@
         // 各行
         rows.forEach((row, i) => {
           const y = topPad + i * rowH;
-          if (i % 2 === 1) {
+          if (row.isGcp) {
+            svg += `<rect x="${leftPad}" y="${y}" width="${plotW}" height="${rowH}" fill="#f5f3ff"/>`;
+          } else if (i % 2 === 1) {
             svg += `<rect x="${leftPad}" y="${y}" width="${plotW}" height="${rowH}" fill="#f8fafc"/>`;
           }
-          svg += `<text x="${leftPad - 10}" y="${y + rowH / 2 + 4}" text-anchor="end" font-size="11.5" font-weight="600" fill="#334155">${esc(row.label)}</text>`;
+          svg += `<text x="${leftPad - 10}" y="${y + rowH / 2 + 4}" text-anchor="end" font-size="11.5" font-weight="600" fill="${row.isGcp ? "#6d28d9" : "#334155"}">${esc(row.label)}</text>`;
 
           for (const seg of row.segs) {
             const x1 = xOf(seg.startMin);
             const x2 = xOf(seg.endMin);
             const bw = Math.max(8, x2 - x1);
+
+            if (seg.kind === "gcp") {
+              const s = seg.s;
+              svg += `<g class="clickable-bar" data-gcp-sid="${esc(s.id)}">`;
+              svg += `<rect x="${x1}" y="${y + 5}" width="${bw}" height="${rowH - 10}" rx="5" fill="#7c3aed" fill-opacity="0.9" stroke="#5b21b6" stroke-width="1">`;
+              svg += `<title>Google Cloud 補充 | ${esc(s.start_jst)}〜${esc(s.end_jst)} (${s.duration_min}分) | 原因: ${esc(s.trigger_label)} | ${fmtTokens(s.total_tokens)} tok / 概算 ${fmtUsd(s.est_cost_usd)} (${fmtJpy(s.est_cost_jpy)})</title>`;
+              svg += `</rect>`;
+              if (bw >= 44) {
+                svg += `<text x="${x1 + bw / 2}" y="${y + rowH / 2 + 4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff" pointer-events="none">${esc(fmtUsd(s.est_cost_usd))}</text>`;
+              }
+              svg += `</g>`;
+              continue;
+            }
+
             const col = effColor(seg.w.efficiency);
             const isSelected = seg.w.id === state.selectedWindowId;
             const stroke = isSelected ? "#0f172a" : seg.w.status === "active" ? "#0369a1" : "none";
@@ -876,6 +1138,12 @@
           el.addEventListener("click", () => {
             state.selectedWindowId = el.getAttribute("data-wid");
             renderAll();
+          });
+        });
+        container.querySelectorAll("[data-gcp-sid]").forEach((el) => {
+          el.addEventListener("click", () => {
+            const target = document.getElementById("gcpSessionsTable");
+            if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
           });
         });
       }
@@ -1120,6 +1388,407 @@
         });
       }
 
+      function renderGcpBarChart(containerId, buckets, valueFormatter) {
+        const container = document.getElementById(containerId);
+        const maxVal = Math.max(0, ...buckets.map((b) => b.value));
+        if (maxVal <= 0) {
+          container.innerHTML = `<div class="empty-state">この期間の Google Cloud 補充データはまだありません。</div>`;
+          return;
+        }
+        const width = 520;
+        const height = 220;
+        const padL = 52;
+        const padR = 14;
+        const padT = 22;
+        const padB = 44;
+        const plotW = width - padL - padR;
+        const plotH = height - padT - padB;
+        const step = plotW / buckets.length;
+        const barW = Math.min(38, step * 0.58);
+
+        let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" style="display:block;">`;
+
+        for (const ratio of [0, 0.25, 0.5, 0.75, 1]) {
+          const y = padT + plotH * (1 - ratio);
+          const v = maxVal * ratio;
+          svg += `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+          svg += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748b">${esc(valueFormatter(v))}</text>`;
+        }
+
+        buckets.forEach((b, i) => {
+          const cx = padL + step * i + step / 2;
+          const x = cx - barW / 2;
+          if (b.value > 0) {
+            const bh = (b.value / maxVal) * plotH;
+            const y = padT + plotH - bh;
+            svg += `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(3, bh)}" rx="5" fill="${b.color || "#7c3aed"}">`;
+            svg += `<title>${esc(b.tooltip || `${b.label}: ${valueFormatter(b.value)} (${b.count}回)`)}</title></rect>`;
+            svg += `<text x="${cx}" y="${y - 5}" text-anchor="middle" font-size="10" font-weight="700" fill="#4c1d95">${esc(b.topLabel || valueFormatter(b.value))}</text>`;
+          } else {
+            svg += `<rect x="${x}" y="${padT + plotH - 2}" width="${barW}" height="2" fill="#e2e8f0"/>`;
+          }
+          svg += `<text x="${cx}" y="${height - 22}" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">${esc(b.label)}</text>`;
+          svg += `<text x="${cx}" y="${height - 8}" text-anchor="middle" font-size="10" fill="#94a3b8">${esc(b.subLabel ?? `${b.count}回`)}</text>`;
+        });
+
+        svg += `</svg>`;
+        container.innerHTML = svg;
+      }
+
+      function renderGcpSection() {
+        const gcp = DATA.gcp;
+        const pillsEl = document.getElementById("gcpStatusPills");
+        const bannerEl = document.getElementById("gcpInfoBanner");
+        const kpiEl = document.getElementById("gcpKpiCards");
+        const dailyChartEl = document.getElementById("gcpDailyChart");
+        const modelTableEl = document.getElementById("gcpModelTable");
+        const skuTableEl = document.getElementById("gcpSkuTable");
+        const sessTableEl = document.getElementById("gcpSessionsTable");
+
+        if (!gcp || !gcp.enabled) {
+          pillsEl.innerHTML = `<span class="status-pill status-warn">未設定</span>`;
+          bannerEl.style.display = "block";
+          bannerEl.textContent = "Google Cloud 連携がまだ有効化されていません。";
+          kpiEl.innerHTML = "";
+          dailyChartEl.innerHTML = `<div class="empty-state">Google Cloud 連携が無効です。</div>`;
+          return;
+        }
+
+        const usdToJpy = Number(gcp.usd_to_jpy || 155);
+        const sum = gcp.summary || {};
+
+        // ステータスバッジ
+        const monPill =
+          gcp.monitoring_status === "ok"
+            ? `<span class="status-pill status-ok">Cloud Monitoring: 稼働中 (${esc((gcp.last_monitoring_sync_jst || "").slice(11, 16))})</span>`
+            : gcp.monitoring_status === "error"
+            ? `<span class="status-pill status-err">Cloud Monitoring: エラー</span>`
+            : `<span class="status-pill status-warn">Cloud Monitoring: 待機中</span>`;
+
+        const bqPill =
+          gcp.bigquery_status === "ok"
+            ? `<span class="status-pill status-ok">BigQuery 確定額: 連携中 (${esc((gcp.last_bigquery_sync_jst || "").slice(11, 16))})</span>`
+            : gcp.bigquery_status === "not_configured"
+            ? `<span class="status-pill status-warn">BigQuery 確定額: 未設定（概算で計測中）</span>`
+            : `<span class="status-pill status-err">BigQuery 確定額: エラー</span>`;
+
+        pillsEl.innerHTML = monPill + bqPill;
+
+        // 情報バナー
+        const sessions = getFilteredGcpSessions();
+        const daily = getFilteredGcpDaily();
+        const msgs = [];
+        if (gcp.monitoring_status === "error" && gcp.monitoring_error) {
+          msgs.push(`Monitoring 取得エラー: ${gcp.monitoring_error}`);
+        }
+        if (gcp.bigquery_status === "error" && gcp.bigquery_error) {
+          msgs.push(`BigQuery 取得エラー: ${gcp.bigquery_error}`);
+        }
+        if (sum.total_sessions === 0 && gcp.monitoring_status === "ok") {
+          msgs.push(
+            "接続確認済み・待機中です。Google AI Pro のクォータ不足時に Google Cloud (Pay As You Go) を使用すると、5分おきに自動でトークン数・概算コスト・不足原因がここへ記録されます。"
+          );
+        }
+        if (gcp.bigquery_status === "not_configured") {
+          msgs.push(
+            "BigQuery 課金エクスポートが未設定のため、現在は Cloud Monitoring のトークン数からの概算額を表示しています。GCP コンソールで課金データの BigQuery エクスポートを有効にすると、確定請求額も自動で取り込まれます。"
+          );
+        }
+        if (msgs.length) {
+          bannerEl.style.display = "block";
+          bannerEl.textContent = msgs.join(" ／ ");
+        } else {
+          bannerEl.style.display = "none";
+        }
+
+        // 期間内の集計
+        const rangeEstUsd = sessions.reduce((a, s) => a + Number(s.est_cost_usd || 0), 0);
+        const rangeEstJpy = rangeEstUsd * usdToJpy;
+        const rangeTokens = sessions.reduce((a, s) => a + Number(s.total_tokens || 0), 0);
+        const rangeInput = sessions.reduce((a, s) => a + Number(s.input_tokens || 0), 0);
+        const rangeOutput = sessions.reduce((a, s) => a + Number(s.output_tokens || 0), 0);
+        const rangeCached = sessions.reduce((a, s) => a + Number(s.cached_tokens || 0), 0);
+        const rangeReqs = sessions.reduce((a, s) => a + Number(s.requests || 0), 0);
+        const rangeDurationMin = sessions.reduce((a, s) => a + Number(s.duration_min || 0), 0);
+
+        const weeklyCnt = sessions.filter((s) => s.trigger === "weekly_limit").length;
+        const fiveHCnt = sessions.filter((s) => s.trigger === "five_hour_limit").length;
+        const lowCnt = sessions.filter((s) => s.trigger === "low_quota").length;
+        const otherCnt = sessions.length - weeklyCnt - fiveHCnt - lowCnt;
+
+        const avgCostUsd = sessions.length ? rangeEstUsd / sessions.length : 0;
+        const maxCostUsd = sessions.length ? Math.max(...sessions.map((s) => Number(s.est_cost_usd || 0))) : 0;
+
+        // 今月コスト表示（BigQuery確定額優先、なければMonitoring概算）
+        const hasBqMonth = sum.current_month_bq_net_cost != null;
+        const monthMainVal = hasBqMonth
+          ? fmtCurrency(sum.current_month_bq_net_cost, sum.current_month_bq_currency)
+          : fmtUsd(sum.current_month_est_usd || 0);
+        const monthSubText = hasBqMonth
+          ? `BigQuery確定額 (${esc(gcp.current_month_jst)}) ／ 概算 ${fmtUsd(sum.current_month_est_usd || 0)} (${fmtJpy(sum.current_month_est_jpy || 0)})`
+          : `Monitoring概算 (${esc(gcp.current_month_jst)}) ／ 約 ${fmtJpy(sum.current_month_est_jpy || 0)}`;
+
+        kpiEl.innerHTML = `
+          <div class="card card-gcp">
+            <div class="kpi-label">今月の補充コスト（${hasBqMonth ? "確定" : "概算"}）</div>
+            <div class="kpi-value mono" style="color:var(--gcp-dark)">${esc(monthMainVal)}</div>
+            <div class="kpi-sub">${monthSubText}</div>
+          </div>
+          <div class="card card-gcp">
+            <div class="kpi-label">補充セッション数（表示期間）</div>
+            <div class="kpi-value mono">${sessions.length}<span style="font-size:15px;font-weight:600;color:var(--muted)"> 回</span></div>
+            <div class="kpi-sub">週次不足 ${weeklyCnt} ／ 5h不足 ${fiveHCnt}${lowCnt ? ` ／ 残量低下 ${lowCnt}` : ""}${otherCnt ? ` ／ 他 ${otherCnt}` : ""}</div>
+          </div>
+          <div class="card card-gcp">
+            <div class="kpi-label">補充トークン量（表示期間）</div>
+            <div class="kpi-value mono">${esc(fmtTokens(rangeTokens))}<span style="font-size:14px;font-weight:600;color:var(--muted)"> tok</span></div>
+            <div class="kpi-sub">入力 ${fmtTokens(rangeInput)} ／ 出力 ${fmtTokens(rangeOutput)}${rangeCached ? ` ／ キャッシュ ${fmtTokens(rangeCached)}` : ""}（${rangeReqs} req）</div>
+          </div>
+          <div class="card card-gcp">
+            <div class="kpi-label">1回あたり平均 / 最大補充額</div>
+            <div class="kpi-value mono">${sessions.length ? esc(fmtUsd(avgCostUsd)) : "—"}</div>
+            <div class="kpi-sub">${sessions.length ? `最大 ${fmtUsd(maxCostUsd)} ／ 期間合計 ${fmtUsd(rangeEstUsd)} (${fmtJpy(rangeEstJpy)}) ／ 計 ${formatDurationMin(rangeDurationMin)}` : "補充発生時に自動計算"}</div>
+          </div>
+        `;
+
+        // 日別コスト推移チャート（古い日付→新しい日付）
+        const dailyAsc = daily.slice().reverse();
+        if (!dailyAsc.length) {
+          dailyChartEl.innerHTML = `<div class="empty-state">表示期間内の Google Cloud 利用データはまだありません。</div>`;
+        } else {
+          const bqCurrency = (gcp.bigquery_currency || "USD").toUpperCase();
+          const useJpyAxis = bqCurrency === "JPY" && dailyAsc.some((d) => d.bq_net_cost != null);
+          const pts = dailyAsc.map((d) => {
+            const isBq = d.bq_net_cost != null;
+            let val = 0;
+            if (isBq) {
+              val = useJpyAxis
+                ? Number(d.bq_net_cost)
+                : (d.bq_currency === "JPY" ? Number(d.bq_net_cost) / usdToJpy : Number(d.bq_net_cost));
+            } else {
+              val = useJpyAxis ? Number(d.est_cost_jpy || 0) : Number(d.est_cost_usd || 0);
+            }
+            return {
+              date: d.date_jst,
+              label: d.date_jst.slice(5),
+              val,
+              isBq,
+              d,
+            };
+          });
+          const maxV = Math.max(0.01, ...pts.map((p) => p.val));
+          const width = Math.max(760, pts.length * 46 + 80);
+          const height = 220;
+          const padL = 56;
+          const padR = 20;
+          const padT = 22;
+          const padB = 38;
+          const plotW = width - padL - padR;
+          const plotH = height - padT - padB;
+          const step = plotW / pts.length;
+          const barW = Math.min(34, step * 0.62);
+
+          const fmtAxis = (v) => (useJpyAxis ? fmtJpy(v) : fmtUsd(v));
+          let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" style="min-width:600px;display:block;">`;
+          for (const ratio of [0, 0.25, 0.5, 0.75, 1]) {
+            const y = padT + plotH * (1 - ratio);
+            svg += `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+            svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="#64748b">${esc(fmtAxis(maxV * ratio))}</text>`;
+          }
+          pts.forEach((p, i) => {
+            const cx = padL + step * i + step / 2;
+            const x = cx - barW / 2;
+            const bh = (p.val / maxV) * plotH;
+            const y = padT + plotH - bh;
+            const fill = p.isBq ? "#5b21b6" : "#a78bfa";
+            const tip =
+              `${p.date} | ${p.isBq ? `BigQuery確定: ${fmtCurrency(p.d.bq_net_cost, p.d.bq_currency)}` : `概算: ${fmtUsd(p.d.est_cost_usd)} (${fmtJpy(p.d.est_cost_jpy)})`}` +
+              ` | ${fmtTokens(p.d.total_tokens)} tok | ${p.d.sessions}回`;
+            svg += `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(3, bh)}" rx="5" fill="${fill}">`;
+            svg += `<title>${esc(tip)}</title></rect>`;
+            if (p.val > 0) {
+              svg += `<text x="${cx}" y="${y - 5}" text-anchor="middle" font-size="10" font-weight="700" fill="#4c1d95">${esc(fmtAxis(p.val))}</text>`;
+            }
+            svg += `<text x="${cx}" y="${height - 14}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">${esc(p.label)}</text>`;
+          });
+          svg += `</svg>`;
+          dailyChartEl.innerHTML = svg;
+        }
+
+        // 時間帯別 & 曜日別の補充コスト・回数
+        const slots = [
+          { label: "0–2時", hours: [0, 1, 2] },
+          { label: "3–5時", hours: [3, 4, 5] },
+          { label: "6–8時", hours: [6, 7, 8] },
+          { label: "9–11時", hours: [9, 10, 11] },
+          { label: "12–14時", hours: [12, 13, 14] },
+          { label: "15–17時", hours: [15, 16, 17] },
+          { label: "18–20時", hours: [18, 19, 20] },
+          { label: "21–23時", hours: [21, 22, 23] },
+        ];
+        const hourBuckets = slots.map((sl) => {
+          const items = sessions.filter((s) => sl.hours.includes(s.start_hour));
+          const usd = items.reduce((a, b) => a + Number(b.est_cost_usd || 0), 0);
+          const tok = items.reduce((a, b) => a + Number(b.total_tokens || 0), 0);
+          return {
+            label: sl.label,
+            value: usd,
+            count: items.length,
+            subLabel: `${items.length}回`,
+            tooltip: `${sl.label}: ${items.length}回 / 概算 ${fmtUsd(usd)} (${fmtJpy(usd * usdToJpy)}) / ${fmtTokens(tok)} tok`,
+          };
+        });
+        renderGcpBarChart("gcpHourChart", hourBuckets, fmtUsd);
+
+        const wdays = ["月", "火", "水", "木", "金", "土", "日"];
+        const wdBuckets = wdays.map((wd, idx) => {
+          const items = sessions.filter((s) => s.weekday_idx === idx);
+          const usd = items.reduce((a, b) => a + Number(b.est_cost_usd || 0), 0);
+          const tok = items.reduce((a, b) => a + Number(b.total_tokens || 0), 0);
+          return {
+            label: wd,
+            value: usd,
+            count: items.length,
+            subLabel: `${items.length}回`,
+            tooltip: `${wd}曜: ${items.length}回 / 概算 ${fmtUsd(usd)} (${fmtJpy(usd * usdToJpy)}) / ${fmtTokens(tok)} tok`,
+          };
+        });
+        renderGcpBarChart("gcpWeekdayChart", wdBuckets, fmtUsd);
+
+        // モデル別内訳テーブル
+        const models = gcp.by_model || [];
+        if (!models.length) {
+          modelTableEl.innerHTML = `<div class="empty-state">モデル別の消費データはまだありません。</div>`;
+        } else {
+          modelTableEl.innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>モデル</th>
+                  <th>入力 / 出力 / キャッシュ</th>
+                  <th>Req</th>
+                  <th>今月概算</th>
+                  <th>累計概算</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${models
+                  .map(
+                    (m) => `
+                  <tr style="cursor:default;">
+                    <td><strong>${esc(m.model)}</strong></td>
+                    <td class="mono">${fmtTokens(m.input_tokens)} / ${fmtTokens(m.output_tokens)} / ${fmtTokens(m.cached_tokens)}</td>
+                    <td class="mono">${m.requests}</td>
+                    <td class="mono"><strong>${fmtUsd(m.month_est_cost_usd)}</strong> <span class="sub-num">(${fmtJpy(m.month_est_cost_jpy)})</span></td>
+                    <td class="mono">${fmtUsd(m.est_cost_usd)} <span class="sub-num">(${fmtJpy(m.est_cost_jpy)})</span></td>
+                  </tr>
+                `
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          `;
+        }
+
+        // 今月 SKU 別確定請求テーブル（BigQuery）
+        const skus = gcp.by_sku_current_month || [];
+        if (gcp.bigquery_status === "not_configured") {
+          skuTableEl.innerHTML = `<div class="empty-state">BigQuery 課金エクスポートを有効にすると、ここに今月の確定請求内訳（SKU別）が自動表示されます。</div>`;
+        } else if (!skus.length) {
+          skuTableEl.innerHTML = `<div class="empty-state">今月（${esc(gcp.current_month_jst)}）の確定請求レコードはまだありません。</div>`;
+        } else {
+          skuTableEl.innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>サービス / SKU</th>
+                  <th>割引前</th>
+                  <th>クレジット</th>
+                  <th>確定請求額</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${skus
+                  .map(
+                    (k) => `
+                  <tr style="cursor:default;">
+                    <td><strong>${esc(k.service)}</strong><br><span class="sub-num">${esc(k.sku)}</span></td>
+                    <td class="mono">${esc(fmtCurrency(k.gross_cost, k.currency))}</td>
+                    <td class="mono">${esc(fmtCurrency(k.credits, k.currency))}</td>
+                    <td class="mono"><strong>${esc(fmtCurrency(k.net_cost, k.currency))}</strong></td>
+                  </tr>
+                `
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          `;
+        }
+
+        // 補充セッション履歴テーブル
+        let filteredSess = sessions.slice();
+        if (state.gcpTriggerFilter !== "ALL") {
+          if (state.gcpTriggerFilter === "manual_or_other") {
+            filteredSess = filteredSess.filter(
+              (s) => s.trigger !== "weekly_limit" && s.trigger !== "five_hour_limit" && s.trigger !== "low_quota"
+            );
+          } else {
+            filteredSess = filteredSess.filter((s) => s.trigger === state.gcpTriggerFilter);
+          }
+        }
+
+        if (!filteredSess.length) {
+          sessTableEl.innerHTML = `<div class="empty-state">該当する Google Cloud 補充セッションはまだありません。</div>`;
+        } else {
+          sessTableEl.innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>補充日時（JST）</th>
+                  <th>曜</th>
+                  <th>時間</th>
+                  <th>推定原因</th>
+                  <th>当時の Pro 残量</th>
+                  <th>トークン（入/出）</th>
+                  <th>Req</th>
+                  <th>概算コスト</th>
+                  <th>利用モデル</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filteredSess
+                  .map((s) => {
+                    const snap = s.pro_snapshot || {};
+                    const snapParts = Object.entries(snap).map(([gn, val]) => {
+                      const f = val.five_hour_rem_pct != null ? `${Math.round(val.five_hour_rem_pct)}%` : "—";
+                      const w = val.weekly_rem_pct != null ? `${Math.round(val.weekly_rem_pct)}%` : "—";
+                      return `${shortGroup(gn)} 5h:${f}/週:${w}`;
+                    });
+                    const modelNames = (s.models || []).map((m) => m.model).join(", ");
+                    return `
+                      <tr style="cursor:default;">
+                        <td class="mono">${esc(s.start_jst.slice(5))} 〜 ${esc(s.end_jst.slice(11))}</td>
+                        <td>${esc(s.weekday_ja)}</td>
+                        <td class="mono">${esc(formatDurationMin(s.duration_min))}</td>
+                        <td>
+                          <span class="pill ${triggerPillCls(s.trigger)}">${esc(s.trigger_label)}</span>
+                          ${s.shortage_group ? `<br><span class="sub-num">${esc(s.shortage_group)}</span>` : ""}
+                        </td>
+                        <td class="sub-num mono">${snapParts.length ? esc(snapParts.join(" / ")) : "—"}</td>
+                        <td class="mono"><strong>${fmtTokens(s.total_tokens)}</strong><br><span class="sub-num">入 ${fmtTokens(s.input_tokens)} / 出 ${fmtTokens(s.output_tokens)}</span></td>
+                        <td class="mono">${s.requests}</td>
+                        <td class="mono"><strong>${fmtUsd(s.est_cost_usd)}</strong><br><span class="sub-num">${fmtJpy(s.est_cost_jpy)}</span></td>
+                        <td class="sub-num">${esc(modelNames || "—")}</td>
+                      </tr>
+                    `;
+                  })
+                  .join("")}
+              </tbody>
+            </table>
+          `;
+        }
+      }
+
       function renderAll() {
         const allWindows = getFilteredWindows(false);
         const statWindows = getFilteredWindows(true);
@@ -1130,6 +1799,7 @@
         renderHourAndWeekday(statWindows);
         renderCurve(allWindows);
         renderTable(allWindows);
+        renderGcpSection();
       }
 
       // Event bindings
@@ -1160,6 +1830,15 @@
           btn.classList.add("active");
           state.effFilter = btn.getAttribute("data-eff");
           renderAll();
+        });
+      });
+
+      document.querySelectorAll("#gcpTriggerChips button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#gcpTriggerChips button").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.gcpTriggerFilter = btn.getAttribute("data-trigger");
+          renderGcpSection();
         });
       });
 
